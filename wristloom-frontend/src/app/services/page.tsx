@@ -43,20 +43,25 @@ const SERVICE_ICONS: Record<string, any> = {
 };
 
 export default async function ServicesPage() {
-  const technicians = await db.technician.findMany({
-    where: { isVerified: true },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          profileImage: true,
-          phone: true,
+  let technicians: any[] = [];
+  try {
+    technicians = await db.technician.findMany({
+      where: { isVerified: true },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            profileImage: true,
+            phone: true,
+          },
         },
       },
-    },
-    orderBy: { rating: 'desc' },
-  });
+      orderBy: { rating: 'desc' },
+    });
+  } catch (err) {
+    console.error('Failed to prefetch technicians for services page:', err);
+  }
 
   return (
     <SiteWrapper>
@@ -253,7 +258,7 @@ export default async function ServicesPage() {
                       </p>
                     )}
                     <div className="flex flex-wrap gap-1.5">
-                      {tech.specializations.slice(0, 3).map((spec) => (
+                      {tech.specializations.slice(0, 3).map((spec: string) => (
                         <span
                           key={spec}
                           className="font-mono text-[9px] bg-[#14110F] text-[#B08D57] px-2 py-0.5 rounded-[1px] border border-[rgba(176,141,87,0.15)]"

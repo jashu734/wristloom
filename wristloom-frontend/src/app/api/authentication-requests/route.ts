@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
         ownershipContext: parsed.ownership_context ?? null,
         contactName: parsed.contact_name,
         contactEmail: parsed.contact_email.toLowerCase(),
-        contactPhone: parsed.contact_phone ?? null,
+        contactPhone: parsed.contact_phone ?? '',
         appraisalReference,
         status: 'PENDING',
         photoUrls: [],
