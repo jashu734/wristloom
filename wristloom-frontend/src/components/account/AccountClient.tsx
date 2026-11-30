@@ -42,7 +42,6 @@ const QUICK_LINKS = [
   { label: 'Authentication', desc: 'Verify a timepiece', href: '/authentication', icon: Shield },
   { label: 'Book a Repair', desc: 'House-call service', href: '/services/repair', icon: Wrench },
   { label: 'Trade-In', desc: 'Value your watch', href: '/trade-in', icon: RefreshCw },
-  { label: 'Workshops', desc: 'Build your own watch', href: '/workshops', icon: Calendar },
   { label: 'Shop', desc: 'Browse timepieces', href: '/shop', icon: Package },
 ];
 

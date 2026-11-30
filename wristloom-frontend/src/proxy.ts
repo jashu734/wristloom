@@ -61,14 +61,8 @@ export async function proxy(req: NextRequest) {
     pathname.startsWith('/authentication') ||
     pathname.startsWith('/trade-in') ||
     pathname.startsWith('/technicians') ||
-    pathname.startsWith('/testimonials') ||
     pathname.startsWith('/reviews') ||
-    pathname.startsWith('/community') ||
-    pathname.startsWith('/workshops') ||
     pathname.startsWith('/care-guides') ||
-    pathname.startsWith('/watch-care') ||
-    pathname.startsWith('/restoration-gallery') ||
-    pathname.startsWith('/investment-insights') ||
     pathname.startsWith('/faq') ||
     pathname.startsWith('/contact') ||
     pathname.startsWith('/locations') ||

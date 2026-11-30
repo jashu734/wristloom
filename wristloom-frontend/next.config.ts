@@ -70,6 +70,18 @@ const nextConfig: NextConfig = {
 
   // Allow dev access from local network (e.g. phone/tablet testing)
   allowedDevOrigins: ['192.168.56.1', '192.168.1.*', '10.0.0.*', '172.27.240.1', '172.*'],
+
+  // Clean redirects for consolidated legacy routes
+  async redirects() {
+    return [
+      { source: '/customer', destination: '/account', permanent: true },
+      { source: '/customer/dashboard', destination: '/account', permanent: true },
+      { source: '/customer/products', destination: '/shop', permanent: true },
+      { source: '/warranty-policy', destination: '/warranty', permanent: true },
+      { source: '/watch-care', destination: '/care-guides', permanent: true },
+      { source: '/services/:id/track', destination: '/service-tracking/:id', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

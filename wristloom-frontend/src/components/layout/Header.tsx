@@ -17,7 +17,6 @@ const SERVICES_DROPDOWN = [
   { label: 'Authentication', href: '/authentication', desc: 'Multi-stage expert verification' },
   { label: 'Trade-In Program', href: '/trade-in', desc: 'Value your watch for credit' },
   { label: 'Watch Vault', href: '/watch-vault', desc: 'Your personal collection manager' },
-  { label: 'Workshops', href: '/workshops', desc: 'Build a watch with a master' },
 ];
 
 // ─── Header Component ─────────────────────────────────────────
@@ -98,7 +97,7 @@ export function Header() {
               <button
                 className={cn(
                   'flex items-center gap-1 px-3 py-2 text-sm transition-colors duration-200 rounded-[2px]',
-                  servicesOpen || pathname.startsWith('/authentication') || pathname.startsWith('/trade-in') || pathname.startsWith('/services') || pathname.startsWith('/watch-vault') || pathname.startsWith('/workshops')
+                  servicesOpen || pathname.startsWith('/authentication') || pathname.startsWith('/trade-in') || pathname.startsWith('/services') || pathname.startsWith('/watch-vault')
                     ? 'text-[#B08D57]'
                     : 'text-[rgba(237,230,214,0.70)] hover:text-[#EDE6D6]'
                 )}
@@ -145,11 +144,6 @@ export function Header() {
             {/* Vault */}
             <NavLink href="/watch-vault" active={pathname === '/watch-vault'}>
               Vault
-            </NavLink>
-
-            {/* Community */}
-            <NavLink href="/community" active={pathname === '/community'}>
-              Community
             </NavLink>
           </nav>
 
@@ -204,7 +198,6 @@ export function Header() {
                 {item.label}
               </MobileNavLink>
             ))}
-            <MobileNavLink href="/community">Community</MobileNavLink>
 
             <div className="pt-4 pb-2">
               <Button variant="primary" size="md" className="w-full" asChild>

@@ -66,16 +66,6 @@ const SERVICES: ServiceEntry[] = [
     href: '/watch-vault',
     accent: 'border-[rgba(176,141,87,0.20)] hover:border-[#B08D57]',
   },
-  {
-    id: 'workshops',
-    icon: Calendar,
-    label: 'Workshops',
-    tagline: 'Build Your Own Watch',
-    description:
-      'A guided experience with a master watchmaker. Assemble a timepiece from components, receive a digital assembly record, and add it to your Vault.',
-    href: '/workshops',
-    accent: 'border-[rgba(176,141,87,0.20)] hover:border-[#B08D57]',
-  },
 ];
 
 export function ServiceEntryPoints() {

@@ -21,11 +21,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/contact',
     '/faq',
     '/care-guides',
-    '/investment-insights',
     '/locations',
-    '/restoration-gallery',
     '/technicians',
-    '/workshops',
   ].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),

@@ -46,7 +46,6 @@ const navItems = [
   { label: 'Appointments', href: '/admin/bookings', icon: CalendarClock },
   { label: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
   { label: 'Notifications', href: '/admin/notifications', icon: Bell },
-  { label: 'Settings', href: '/admin/settings', icon: Settings },
 ];
 
 export function AdminLayoutShell({ children, user }: AdminLayoutShellProps) {
@@ -257,14 +256,6 @@ export function AdminLayoutShell({ children, user }: AdminLayoutShellProps) {
                     >
                       <User className="w-3.5 h-3.5" />
                       <span>My Profile</span>
-                    </Link>
-                    <Link
-                      href="/admin/settings"
-                      onClick={() => setProfileDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-xs text-[rgba(237,230,214,0.70)] hover:text-[#EDE6D6] hover:bg-[rgba(176,141,87,0.06)] transition-colors"
-                    >
-                      <Settings className="w-3.5 h-3.5" />
-                      <span>Platform Settings</span>
                     </Link>
                     <button
                       onClick={() => handleCompleteSignOut('/login')}

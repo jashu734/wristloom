@@ -25,8 +25,8 @@ export function TestimonialsStrip() {
             </h2>
           </div>
           <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-            <Link href="/testimonials">
-              All Stories <ArrowRight className="w-3.5 h-3.5" />
+            <Link href="/reviews">
+              All Reviews <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </Button>
         </div>

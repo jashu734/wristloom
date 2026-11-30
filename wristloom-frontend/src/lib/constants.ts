@@ -8,7 +8,6 @@ export const PRIMARY_NAV = [
   { label: 'Shop', href: '/shop' },
   { label: 'Services', href: '/authentication' },
   { label: 'Vault', href: '/watch-vault' },
-  { label: 'Community', href: '/community' },
 ] as const;
 
 export const FOOTER_NAV = {
@@ -23,18 +22,13 @@ export const FOOTER_NAV = {
     { label: 'Authentication', href: '/authentication' },
     { label: 'Trade-In Program', href: '/trade-in' },
     { label: 'Watch Vault', href: '/watch-vault' },
-    { label: 'Workshops', href: '/workshops' },
   ],
   ATELIER: [
     { label: 'Care Guides', href: '/care-guides' },
-    { label: 'Watch Care', href: '/watch-care' },
-    { label: 'Restoration Gallery', href: '/restoration-gallery' },
-    { label: 'Horological Journal', href: '/investment-insights' },
+    { label: 'Reviews', href: '/reviews' },
   ],
   HOUSE: [
     { label: 'Technicians', href: '/technicians' },
-    { label: 'Testimonials', href: '/testimonials' },
-    { label: 'Collector Community', href: '/community' },
     { label: 'Service Locations', href: '/locations' },
   ],
   SUPPORT: [
