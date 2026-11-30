@@ -12,10 +12,8 @@ import {
   Users,
   Wrench,
   ClipboardCheck,
-  CalendarClock,
   BarChart3,
   Bell,
-  Settings,
   LogOut,
   Search,
   Menu,
@@ -43,7 +41,6 @@ const navItems = [
   { label: 'Customers', href: '/admin/customers', icon: Users },
   { label: 'Technicians', href: '/admin/technicians', icon: Wrench },
   { label: 'Service Bookings', href: '/admin/service-bookings', icon: ClipboardCheck },
-  { label: 'Appointments', href: '/admin/bookings', icon: CalendarClock },
   { label: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
   { label: 'Notifications', href: '/admin/notifications', icon: Bell },
 ];

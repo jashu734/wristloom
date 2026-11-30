@@ -80,6 +80,7 @@ const nextConfig: NextConfig = {
       { source: '/warranty-policy', destination: '/warranty', permanent: true },
       { source: '/watch-care', destination: '/care-guides', permanent: true },
       { source: '/services/:id/track', destination: '/service-tracking/:id', permanent: true },
+      { source: '/admin/bookings', destination: '/admin/service-bookings', permanent: true },
     ];
   },
 };
