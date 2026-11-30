@@ -77,7 +77,9 @@ export async function proxy(req: NextRequest) {
     pathname.startsWith('/register') ||
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next') ||
-    pathname.startsWith('/favicon');
+    pathname.startsWith('/favicon') ||
+    pathname === '/sitemap.xml' ||
+    pathname === '/robots.txt';
 
   // ── Already logged in users visiting /login or /register ─────────
   if (pathname === '/login' || pathname === '/register') {
