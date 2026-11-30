@@ -17,17 +17,49 @@ export function AdminSettingsClient() {
 
   const [isSaving, setIsSaving] = React.useState(false);
   const [saved, setSaved] = React.useState(false);
+  const [errorMsg, setErrorMsg] = React.useState('');
 
-  const handleSave = (e: React.FormEvent) => {
+  React.useEffect(() => {
+    let active = true;
+    fetch('/api/admin/settings')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.settings) {
+          setSettings(data.settings);
+        }
+      })
+      .catch((err) => console.error('Failed to load admin settings:', err));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
     setSaved(false);
+    setErrorMsg('');
 
-    setTimeout(() => {
-      setIsSaving(false);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settings),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to save settings');
+      }
+      if (data.settings) {
+        setSettings(data.settings);
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
-    }, 600);
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Failed to save configuration');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const inputClass =
@@ -53,6 +85,12 @@ export function AdminSettingsClient() {
         <div className="p-3.5 bg-emerald-950/40 border border-emerald-800/60 text-emerald-300 rounded-[2px] text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>Atelier platform parameters saved successfully.</span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="p-3.5 bg-red-950/40 border border-red-800/60 text-red-300 rounded-[2px] text-xs">
+          {errorMsg}
         </div>
       )}
 

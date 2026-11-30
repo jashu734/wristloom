@@ -4,7 +4,6 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Shield, Search, FileText, CheckCircle, Award, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/primitives/Button';
-import { generateRef } from '@/lib/utils';
 
 // ─── Authentication Process Steps ────────────────────────────
 const AUTH_STEPS = [
@@ -35,12 +34,13 @@ const AUTH_STEPS = [
   },
 ];
 
-type SubmissionState = 'idle' | 'submitting' | 'confirmed';
+type SubmissionState = 'idle' | 'submitting' | 'confirmed' | 'error';
 
 // ─── Authentication Client ────────────────────────────────────
 export function AuthenticationClient() {
   const [state, setState] = React.useState<SubmissionState>('idle');
   const [refNumber, setRefNumber] = React.useState('');
+  const [errorMsg, setErrorMsg] = React.useState('');
   const [form, setForm] = React.useState({
     brand: '',
     model: '',
@@ -56,14 +56,30 @@ export function AuthenticationClient() {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setState('submitting');
-    const ref = generateRef('AUTH');
-    setTimeout(() => {
-      setRefNumber(ref);
+    setErrorMsg('');
+
+    try {
+      const res = await fetch('/api/authentication-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to submit request. Please try again.');
+      }
+
+      setRefNumber(data.appraisalReference);
       setState('confirmed');
-    }, 1500);
+    } catch (err: any) {
+      setErrorMsg(err.message || 'An unexpected error occurred. Please try again.');
+      setState('error');
+    }
   }
 
   return (
@@ -158,6 +174,12 @@ export function AuthenticationClient() {
                 <p className="text-sm text-[rgba(237,230,214,0.50)] mb-6">
                   Complete the form below and our team will be in touch to arrange the process.
                 </p>
+
+                {state === 'error' && errorMsg && (
+                  <div className="mb-4 p-3 bg-red-950/40 border border-red-800/40 rounded-[2px] text-sm text-red-300">
+                    {errorMsg}
+                  </div>
+                )}
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">

@@ -27,46 +27,55 @@ export async function GET(req: NextRequest) {
       ];
     }
 
-    const customers = await db.user.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        profileImage: true,
-        createdAt: true,
-        creditWallet: { select: { balance: true } },
-        orders: {
-          select: {
-            id: true,
-            totalAmount: true,
-            status: true,
-            paymentStatus: true,
-          },
-        },
-        bookingsAsCustomer: {
-          select: {
-            id: true,
-            status: true,
-          },
-        },
-        addresses: {
-          take: 1,
-          select: {
-            city: true,
-            country: true,
-            formattedAddress: true,
-          },
-        },
-      },
-    });
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '50', 10) || 50));
+    const skip = (page - 1) * limit;
 
-    const formatted = customers.map((c) => {
+    const [total, customers] = await Promise.all([
+      db.user.count({ where }),
+      db.user.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          profileImage: true,
+          createdAt: true,
+          creditWallet: { select: { balance: true } },
+          orders: {
+            select: {
+              id: true,
+              totalAmount: true,
+              status: true,
+              paymentStatus: true,
+            },
+          },
+          bookingsAsCustomer: {
+            select: {
+              id: true,
+              status: true,
+            },
+          },
+          addresses: {
+            take: 1,
+            select: {
+              city: true,
+              country: true,
+              formattedAddress: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    const formatted = customers.map((c: any) => {
       const totalSpent = c.orders
-        .filter((o) => o.paymentStatus === 'FULLY_PAID' || o.paymentStatus === 'DEPOSIT_PAID')
-        .reduce((acc, curr) => acc + curr.totalAmount, 0);
+        .filter((o: any) => o.paymentStatus === 'FULLY_PAID' || o.paymentStatus === 'DEPOSIT_PAID')
+        .reduce((acc: number, curr: any) => acc + curr.totalAmount, 0);
 
       return {
         id: c.id,
@@ -83,7 +92,14 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({ customers: formatted, total: formatted.length });
+    return NextResponse.json({
+      customers: formatted,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      hasMore: skip + formatted.length < total,
+    });
   } catch (error: any) {
     console.error('[Admin Customers GET Error]', error);
     return NextResponse.json({ error: error.message ?? 'Failed to fetch customers' }, { status: 500 });

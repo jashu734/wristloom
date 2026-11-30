@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { isSimulatedPaymentAllowed, verifyRazorpaySignature } from '@/lib/payments';
-import { decrementInventory } from '@/lib/inventory';
+import { atomicDecrementInventory } from '@/lib/inventory';
 
 export async function POST(req: NextRequest) {
   try {
@@ -94,25 +94,37 @@ export async function POST(req: NextRequest) {
       const verifiedPaymentId =
         razorpay_payment_id || `WL_${paymentMethod.toUpperCase()}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
-      // Update Order and decrement inventory atomically
-      const updatedOrder = await db.order.update({
-        where: { id: order.id },
-        data: {
-          paymentStatus: 'FULLY_PAID',
-          status: 'CONFIRMED',
-          paymentMethod,
-          notes:
-            (order.notes ? `${order.notes} | ` : '') +
-            `Paid via ${paymentMethod.toUpperCase()} (${verifiedPaymentId}${upiId ? ` - VPA: ${upiId}` : ''})`,
-        },
-        include: {
-          orderItems: true,
-          user: { select: { id: true, name: true, email: true } },
-        },
-      });
+      // Update Order and decrement inventory atomically in a single transaction.
+      // If decrement fails (race condition — another buyer got the last unit),
+      // the order update is rolled back and we return a conflict error.
+      let updatedOrder: any;
+      try {
+        updatedOrder = await db.$transaction(async (tx: any) => {
+          // Atomic stock decrement with optimistic locking guard
+          const stockResult = await atomicDecrementInventory(tx, order.orderItems);
+          if (!stockResult.success) {
+            throw new Error('A timepiece just went out of stock during payment confirmation. Please contact support.');
+          }
 
-      // Decrement inventory stock
-      await decrementInventory(order.orderItems);
+          return tx.order.update({
+            where: { id: order.id },
+            data: {
+              paymentStatus: 'FULLY_PAID',
+              status: 'CONFIRMED',
+              paymentMethod,
+              notes:
+                (order.notes ? `${order.notes} | ` : '') +
+                `Paid via ${paymentMethod.toUpperCase()} (${verifiedPaymentId}${upiId ? ` - VPA: ${upiId}` : ''})`,
+            },
+            include: {
+              orderItems: true,
+              user: { select: { id: true, name: true, email: true } },
+            },
+          });
+        });
+      } catch (txErr: any) {
+        return NextResponse.json({ error: txErr.message ?? 'Payment confirmation failed. Please contact support.' }, { status: 409 });
+      }
 
       // Customer In-App Notification
       if (order.userId) {

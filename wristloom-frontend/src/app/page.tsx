@@ -20,25 +20,57 @@ export const revalidate = 60;
 
 export default async function HomePage() {
   let initialBrands: any[] = [];
+  let initialProducts: any[] = [];
   try {
-    const rawBrands = await db.brand.findMany({
-      where: { isActive: true },
-      include: {
-        _count: {
-          select: { products: true },
+    const [rawBrands, rawProducts] = await Promise.all([
+      db.brand.findMany({
+        where: { isActive: true },
+        include: {
+          _count: {
+            select: { products: true },
+          },
         },
-      },
-      orderBy: { name: 'asc' },
-    });
-    initialBrands = rawBrands.map((b) => ({
+        orderBy: { name: 'asc' },
+      }),
+      db.product.findMany({
+        where: { isActive: true, inStock: true },
+        orderBy: { createdAt: 'desc' },
+        take: 4,
+      }),
+    ]);
+
+    initialBrands = rawBrands.map((b: any) => ({
       id: b.id,
       name: b.name,
       slug: b.slug,
       logo: b.logo,
       productCount: b._count.products,
     }));
+
+    initialProducts = rawProducts.map((p: any) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      modelName: p.modelName ?? p.name,
+      brand: p.brand,
+      referenceNumber: p.referenceNumber ?? '',
+      reference_number: p.referenceNumber ?? '',
+      price: p.price,
+      purchaseValue: p.purchaseValue ?? p.price,
+      images: p.images?.length ? p.images : [p.imageUrl || '/watches/placeholder-watch.svg'],
+      imageUrl: p.imageUrl || p.images?.[0] || '/watches/placeholder-watch.svg',
+      description: p.description,
+      movement_type: p.movementType ?? 'Automatic',
+      movementType: p.movementType ?? 'Automatic',
+      movement_caliber: p.movementCaliber ?? p.movementType ?? 'Automatic',
+      case_size: p.caseSize ?? '40 mm',
+      caseSize: p.caseSize ?? '40 mm',
+      dial_color: p.dialColor ?? 'Classic',
+      condition: p.condition ?? 'New',
+      stock: p.stockCount ?? p.stock ?? 1,
+    }));
   } catch (err) {
-    console.error('Failed to prefetch brands for homepage:', err);
+    console.error('Failed to prefetch homepage data:', err);
   }
 
   return (
@@ -47,7 +79,7 @@ export default async function HomePage() {
       <HeroSection />
 
       {/* 2. Featured Collections — editorial product showcase */}
-      <FeaturedCollections />
+      <FeaturedCollections initialProducts={initialProducts} />
 
       {/* 3. Authorized Watch Houses Showcase */}
       <BrandShowcaseStrip initialBrands={initialBrands} />

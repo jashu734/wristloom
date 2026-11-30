@@ -9,7 +9,7 @@ import { auth } from '@/lib/auth';
 import { z } from 'zod';
 import { isUserAdmin } from '@/lib/roles';
 import { generateOrderReference } from '@/lib/guest';
-import { verifyAndReserveInventory } from '@/lib/inventory';
+import { verifyAndReserveInventory, atomicDecrementInventory } from '@/lib/inventory';
 
 const createOrderSchema = z.object({
   items: z
@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
       if (p.referenceNumber) dbProductMap.set(p.referenceNumber, p);
     }
 
-    // 2. Inventory & Stock Validation
+    // 2. Soft pre-flight inventory check (non-locking, fast fail)
     const inventoryCheck = await verifyAndReserveInventory(
       parsed.items.map((item: any) => {
         const prod = dbProductMap.get(item.productId);
@@ -151,7 +151,8 @@ export async function POST(req: NextRequest) {
 
     // 3. Compute Authoritative Total Server-Side
     let computedTotal = 0;
-    const orderItemsToCreate = [];
+    const orderItemsToCreate: any[] = [];
+    const itemsForDecrement: Array<{ productId: string; quantity: number }> = [];
 
     for (const item of parsed.items) {
       const dbProd = dbProductMap.get(item.productId);
@@ -177,32 +178,51 @@ export async function POST(req: NextRequest) {
         imageUrl: dbProd.images?.[0] ?? null,
         strapOption: item.strapOption ? item.strapOption : undefined,
       });
+
+      itemsForDecrement.push({ productId: dbProd.id, quantity: item.quantity });
     }
 
     const orderReference = generateOrderReference();
 
-    const order = await db.order.create({
-      data: {
-        orderReference,
-        userId: session?.user?.id ?? null,
-        totalAmount: computedTotal,
-        currency: 'INR',
-        status: 'PENDING',
-        paymentStatus: 'UNPAID',
-        paymentMethod: parsed.paymentMethod,
-        shippingName: parsed.shippingName,
-        shippingEmail: parsed.shippingEmail.toLowerCase().trim(),
-        shippingPhone: parsed.shippingPhone,
-        shippingAddress: parsed.shippingAddress,
-        notes: parsed.notes,
-        orderItems: {
-          create: orderItemsToCreate,
-        },
-      },
-      include: {
-        orderItems: true,
-      },
-    });
+    // 4. Create order + decrement stock atomically in one transaction
+    // This prevents race conditions where two users buy the last item simultaneously.
+    let order: any;
+    try {
+      order = await db.$transaction(async (tx: any) => {
+        // Atomic stock decrement (uses conditional updateMany with gte guard)
+        const stockResult = await atomicDecrementInventory(tx, itemsForDecrement);
+        if (!stockResult.success) {
+          throw new Error(
+            `A timepiece just sold out before your order could be completed. Please refresh and try again.`
+          );
+        }
+
+        return tx.order.create({
+          data: {
+            orderReference,
+            userId: session?.user?.id ?? null,
+            totalAmount: computedTotal,
+            currency: 'INR',
+            status: 'PENDING',
+            paymentStatus: 'UNPAID',
+            paymentMethod: parsed.paymentMethod,
+            shippingName: parsed.shippingName,
+            shippingEmail: parsed.shippingEmail.toLowerCase().trim(),
+            shippingPhone: parsed.shippingPhone,
+            shippingAddress: parsed.shippingAddress,
+            notes: parsed.notes,
+            orderItems: {
+              create: orderItemsToCreate,
+            },
+          },
+          include: {
+            orderItems: true,
+          },
+        });
+      });
+    } catch (txErr: any) {
+      return NextResponse.json({ error: txErr.message ?? 'Failed to reserve timepiece. Please try again.' }, { status: 409 });
+    }
 
     // Notify customer in-app if logged in
     if (session?.user?.id) {

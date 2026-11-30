@@ -15,10 +15,11 @@ import { useCartStore } from '@/store/cartStore';
 // Features a primary flagship timepiece with complete description,
 // transparent INR pricing, technical specifications, and 1-click acquisition.
 
-export function FeaturedCollections() {
+export function FeaturedCollections({ initialProducts = [] }: { initialProducts?: any[] }) {
   const router = useRouter();
   const addItem = useCartStore((s) => s.addItem);
-  const [featured, ...rest] = MOCK_PRODUCTS.slice(0, 4);
+  const productsToShow = initialProducts.length > 0 ? initialProducts.slice(0, 4) : MOCK_PRODUCTS.slice(0, 4);
+  const [featured, ...rest] = productsToShow;
 
   const [heroAdded, setHeroAdded] = React.useState(false);
   const [addedMap, setAddedMap] = React.useState<{ [key: string]: boolean }>({});

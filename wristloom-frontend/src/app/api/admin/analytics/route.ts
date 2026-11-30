@@ -44,38 +44,40 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    // 5. Monthly trends for the last 6 months
-    const monthlyTrends = [];
-    for (let i = 5; i >= 0; i--) {
-      const year = now.getFullYear();
-      const month = now.getMonth() - i;
-      const startOfMonth = new Date(year, month, 1);
-      const endOfMonth = new Date(year, month + 1, 0, 23, 59, 59, 999);
-      const label = startOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    // 5. Monthly trends for the last 6 months (executed in parallel)
+    const monthOffsets = [5, 4, 3, 2, 1, 0];
+    const monthlyTrends = await Promise.all(
+      monthOffsets.map(async (i) => {
+        const year = now.getFullYear();
+        const month = now.getMonth() - i;
+        const startOfMonth = new Date(year, month, 1);
+        const endOfMonth = new Date(year, month + 1, 0, 23, 59, 59, 999);
+        const label = startOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 
-      const [ordersSum, ordersCount, bookingsCount] = await Promise.all([
-        db.order.aggregate({
-          where: {
-            createdAt: { gte: startOfMonth, lte: endOfMonth },
-            paymentStatus: { in: ['FULLY_PAID', 'DEPOSIT_PAID'] },
-          },
-          _sum: { totalAmount: true },
-        }),
-        db.order.count({
-          where: { createdAt: { gte: startOfMonth, lte: endOfMonth } },
-        }),
-        db.repairBooking.count({
-          where: { createdAt: { gte: startOfMonth, lte: endOfMonth } },
-        }),
-      ]);
+        const [ordersSum, ordersCount, bookingsCount] = await Promise.all([
+          db.order.aggregate({
+            where: {
+              createdAt: { gte: startOfMonth, lte: endOfMonth },
+              paymentStatus: { in: ['FULLY_PAID', 'DEPOSIT_PAID'] },
+            },
+            _sum: { totalAmount: true },
+          }),
+          db.order.count({
+            where: { createdAt: { gte: startOfMonth, lte: endOfMonth } },
+          }),
+          db.repairBooking.count({
+            where: { createdAt: { gte: startOfMonth, lte: endOfMonth } },
+          }),
+        ]);
 
-      monthlyTrends.push({
-        month: label,
-        revenue: ordersSum._sum?.totalAmount || 0,
-        orders: ordersCount,
-        services: bookingsCount,
-      });
-    }
+        return {
+          month: label,
+          revenue: ordersSum._sum?.totalAmount || 0,
+          orders: ordersCount,
+          services: bookingsCount,
+        };
+      })
+    );
 
     return NextResponse.json({
       ordersByStatus,

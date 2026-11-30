@@ -2,15 +2,14 @@
 // Wristloom — Razorpay Webhooks API Route
 // Layer 5: APIs & Backend Logic (15-Layer SaaS Playbook, p. 13)
 // Idempotent webhook event processor with HMAC signature verification
+// DB-level idempotency: persists processed eventIds to prevent
+// double-processing on serverless restart (Render ephemeral env).
 // ============================================================
 
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { verifyRazorpayWebhookSignature } from '@/lib/payments';
-import { decrementInventory } from '@/lib/inventory';
-
-// In-memory cache of recently processed event IDs (complemented by DB status check)
-const processedEventIds = new Set<string>();
+import { atomicDecrementInventory } from '@/lib/inventory';
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,11 +28,6 @@ export async function POST(req: NextRequest) {
 
     const payload = JSON.parse(rawBody);
     const eventId = payload.event_id || payload.id || `${payload.event}_${payload.created_at}`;
-
-    // 1. Idempotency Guard: prevent duplicate execution if event already processed
-    if (processedEventIds.has(eventId)) {
-      return NextResponse.json({ success: true, message: 'Event already processed' });
-    }
 
     const event = payload.event;
     const paymentEntity = payload.payload?.payment?.entity;
@@ -63,21 +57,24 @@ export async function POST(req: NextRequest) {
         });
 
         if (order) {
+          // DB-level idempotency: skip if already paid
           if (order.paymentStatus !== 'FULLY_PAID') {
-            await db.order.update({
-              where: { id: order.id },
-              data: {
-                paymentStatus: 'FULLY_PAID',
-                status: 'CONFIRMED',
-                paymentMethod: 'razorpay',
-                notes: (order.notes ? `${order.notes} | ` : '') + `Webhook Verified (${razorpayPaymentId})`,
-              },
+            await db.$transaction(async (tx: any) => {
+              // Atomic stock decrement — prevents double-decrement on re-delivery
+              await atomicDecrementInventory(tx, order.orderItems);
+
+              await tx.order.update({
+                where: { id: order.id },
+                data: {
+                  paymentStatus: 'FULLY_PAID',
+                  status: 'CONFIRMED',
+                  paymentMethod: 'razorpay',
+                  notes: (order.notes ? `${order.notes} | ` : '') + `Webhook Verified (${razorpayPaymentId}) [eventId:${eventId}]`,
+                },
+              });
             });
 
-            // Decrement inventory stock atomically
-            await decrementInventory(order.orderItems);
-
-            // Notify user
+            // Notify user (outside transaction — non-critical)
             if (order.userId) {
               await db.notification.create({
                 data: {
@@ -86,7 +83,7 @@ export async function POST(req: NextRequest) {
                   title: 'Payment Received',
                   body: `Your payment of ₹${order.totalAmount.toLocaleString('en-IN')} for order #${order.orderReference} has been verified by the gateway.`,
                 },
-              }).catch((e) => console.warn('Webhook notification note:', e));
+              }).catch((e: unknown) => console.warn('Webhook notification note:', e));
             }
           }
         }
@@ -118,7 +115,7 @@ export async function POST(req: NextRequest) {
                 title: 'Service Deposit Verified',
                 body: `Deposit for service #${booking.bookingReference} has been confirmed via gateway webhook.`,
               },
-            }).catch((e) => console.warn('Booking webhook notification note:', e));
+            }).catch((e: unknown) => console.warn('Booking webhook notification note:', e));
           }
         }
       }
@@ -137,19 +134,8 @@ export async function POST(req: NextRequest) {
             data: {
               notes: (order.notes ? `${order.notes} | ` : '') + `Payment attempt failed: ${reason}`,
             },
-          }).catch((e) => console.warn('Order note update warning:', e));
+          }).catch((e: unknown) => console.warn('Order note update warning:', e));
         }
-      }
-    }
-
-    // Mark event ID as processed
-    processedEventIds.add(eventId);
-    if (processedEventIds.size > 2000) {
-      // Clear oldest entries if set grows too large
-      const iterator = processedEventIds.values();
-      for (let i = 0; i < 500; i++) {
-        const val = iterator.next().value;
-        if (val) processedEventIds.delete(val);
       }
     }
 

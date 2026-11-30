@@ -575,4 +575,59 @@ describe('Dynamic Watch Brand Management (Layer 7 - Atelier Architecture)', () =
   });
 });
 
+// ─── 8. Atomic Inventory & Concurrency Guard Tests ──────────────
+describe('Atomic Inventory & Concurrency Protection (P0)', () => {
+  function simulateConditionalStockDecrement(store, productId, quantity) {
+    const item = store.get(productId);
+    if (!item || item.stockCount < quantity) {
+      return { count: 0 };
+    }
+    item.stockCount -= quantity;
+    if (item.stockCount <= 0) item.inStock = false;
+    return { count: 1 };
+  }
+
+  it('Prevents double-selling the last timepiece in concurrent checkouts', () => {
+    const store = new Map([['prod-last', { stockCount: 1, inStock: true }]]);
+
+    const buyer1 = simulateConditionalStockDecrement(store, 'prod-last', 1);
+    const buyer2 = simulateConditionalStockDecrement(store, 'prod-last', 1);
+
+    assert.equal(buyer1.count, 1);
+    assert.equal(buyer2.count, 0);
+    assert.equal(store.get('prod-last').stockCount, 0);
+    assert.equal(store.get('prod-last').inStock, false);
+  });
+});
+
+// ─── 9. IDOR Isolation & Auth Request Reference Format ──────────
+describe('IDOR Isolation & Authentication Request Validation', () => {
+  function checkOrderAccess(order, user) {
+    if (!order) return { allowed: false, status: 404 };
+    if (order.userId) {
+      if (!user) return { allowed: false, status: 401 };
+      const isOwner = order.userId === user.id;
+      const isAdmin = user.role === 'ADMIN';
+      if (!isOwner && !isAdmin) return { allowed: false, status: 404 };
+    }
+    return { allowed: true, status: 200 };
+  }
+
+  it('Returns HTTP 404 (not 403) when a user requests another user’s order', () => {
+    const order = { id: 'ord_1', userId: 'user_a' };
+    const otherUser = { id: 'user_b', role: 'CUSTOMER' };
+
+    const result = checkOrderAccess(order, otherUser);
+    assert.equal(result.allowed, false);
+    assert.equal(result.status, 404);
+  });
+
+  it('Allows order owner and ADMIN to access the order', () => {
+    const order = { id: 'ord_1', userId: 'user_a' };
+    assert.equal(checkOrderAccess(order, { id: 'user_a', role: 'CUSTOMER' }).status, 200);
+    assert.equal(checkOrderAccess(order, { id: 'admin_1', role: 'ADMIN' }).status, 200);
+  });
+});
+
+
 

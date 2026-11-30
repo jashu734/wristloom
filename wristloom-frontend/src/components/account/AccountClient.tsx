@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/primitives/Button';
 import { Badge, HealthBadge } from '@/components/primitives/Badge';
-import { MOCK_VAULT_ITEMS, MOCK_REVIEWS, MOCK_TESTIMONIALS } from '@/lib/mock-data';
+import { MOCK_REVIEWS, MOCK_TESTIMONIALS } from '@/lib/mock-data';
 import { handleCompleteSignOut } from '@/lib/logout';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
@@ -242,39 +242,89 @@ function OverviewTab() {
 
 // ─── Vault Tab ────────────────────────────────────────────────
 function VaultTab() {
+  const [vaultItems, setVaultItems] = React.useState<any[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    let active = true;
+    async function loadVault() {
+      try {
+        const res = await fetch('/api/vault');
+        if (res.ok) {
+          const data = await res.json();
+          if (active && Array.isArray(data)) {
+            setVaultItems(data);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load vault items:', err);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+    loadVault();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div>
       <div className="flex items-center justify-between mb-5">
         <h2 className="font-mono text-[10px] tracking-widest uppercase text-[rgba(237,230,214,0.35)]">
-          Your Collection ({MOCK_VAULT_ITEMS.length} pieces)
+          Your Collection ({vaultItems.length} {vaultItems.length === 1 ? 'piece' : 'pieces'})
         </h2>
         <Button variant="ghost" size="sm" asChild>
           <Link href="/watch-vault">Open Full Vault <ChevronRight className="w-3.5 h-3.5" /></Link>
         </Button>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {MOCK_VAULT_ITEMS.map((item) => (
-          <Link
-            key={item.id}
-            href="/watch-vault"
-            className="group bg-[#1E1A17] border border-[rgba(176,141,87,0.10)] hover:border-[rgba(176,141,87,0.25)] rounded-[2px] overflow-hidden transition-all duration-300"
-          >
-            <div className="aspect-square overflow-hidden bg-[#14110F] p-4 flex items-center justify-center">
-              <img
-                src={item.photo_urls[0]}
-                alt={item.watch_name}
-                className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.04]"
-              />
-            </div>
-            <div className="p-4">
-              <p className="font-mono text-[9px] tracking-widest uppercase text-[#B08D57] mb-1">{item.brand}</p>
-              <p className="font-display text-base text-[#EDE6D6] mb-1">{item.watch_name}</p>
-              <p className="font-mono text-[10px] text-[rgba(237,230,214,0.35)] mb-3">Ref. {item.reference_number}</p>
-              <HealthBadge status={item.health_status} />
-            </div>
-          </Link>
-        ))}
-      </div>
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="h-64 bg-[#1E1A17] border border-[rgba(176,141,87,0.10)] rounded-[2px] animate-pulse" />
+          ))}
+        </div>
+      ) : vaultItems.length === 0 ? (
+        <div className="bg-[#1E1A17] border border-[rgba(176,141,87,0.10)] rounded-[2px] p-8 text-center">
+          <p className="font-display text-lg text-[#EDE6D6] mb-2">Your Watch Vault is Empty</p>
+          <p className="text-xs text-[rgba(237,230,214,0.50)] mb-4">
+            Register your timepieces in the Watch Vault to track provenance, service history, and valuation.
+          </p>
+          <Button variant="primary" size="sm" asChild>
+            <Link href="/watch-vault">Register a Timepiece</Link>
+          </Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {vaultItems.map((item) => {
+            const photo = item.photoUrls?.[0] || item.photo_urls?.[0] || '/watches/placeholder-watch.svg';
+            const watchName = item.watchName || item.watch_name;
+            const refNumber = item.referenceNumber || item.reference_number || 'N/A';
+            const healthStatus = item.healthStatus || item.health_status || 'healthy';
+            return (
+              <Link
+                key={item.id}
+                href="/watch-vault"
+                className="group bg-[#1E1A17] border border-[rgba(176,141,87,0.10)] hover:border-[rgba(176,141,87,0.25)] rounded-[2px] overflow-hidden transition-all duration-300"
+              >
+                <div className="aspect-square overflow-hidden bg-[#14110F] p-4 flex items-center justify-center">
+                  <img
+                    src={photo}
+                    alt={watchName}
+                    className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.04]"
+                  />
+                </div>
+                <div className="p-4">
+                  <p className="font-mono text-[9px] tracking-widest uppercase text-[#B08D57] mb-1">{item.brand}</p>
+                  <p className="font-display text-base text-[#EDE6D6] mb-1">{watchName}</p>
+                  <p className="font-mono text-[10px] text-[rgba(237,230,214,0.35)] mb-3">Ref. {refNumber}</p>
+                  <HealthBadge status={healthStatus} />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

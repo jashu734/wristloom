@@ -41,7 +41,8 @@ export async function GET(req: NextRequest, context: RouteContext) {
       const isOwner = order.userId === session.user.id;
       const isAdmin = session.user.role === 'ADMIN';
       if (!isOwner && !isAdmin) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        // Return 404 (not 403) to prevent order ID enumeration (IDOR protection)
+        return NextResponse.json({ error: 'Order not found' }, { status: 404 });
       }
     }
 
@@ -169,7 +170,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
             trackingNumber ? `Tracking number: ${trackingNumber}` : ''
           }`,
         },
-      }).catch((e) => console.warn('Order status notif warning:', e));
+      }).catch((e: unknown) => console.warn('Order status notif warning:', e));
     }
 
     return NextResponse.json({

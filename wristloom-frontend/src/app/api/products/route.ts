@@ -98,13 +98,22 @@ export async function GET(req: NextRequest) {
     if (sort === 'price-desc' || sort === 'purchaseValue-desc') orderBy = { price: 'desc' };
     if (sort === 'name-asc') orderBy = { name: 'asc' };
 
-    const rawProducts = await db.product.findMany({
-      where,
-      orderBy,
-    });
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '50', 10) || 50));
+    const skip = (page - 1) * limit;
+
+    const [total, rawProducts] = await Promise.all([
+      db.product.count({ where }),
+      db.product.findMany({
+        where,
+        orderBy,
+        skip,
+        take: limit,
+      }),
+    ]);
 
     // Format products ensuring purchaseValue, modelName, and imageUrl are consistent
-    const products = rawProducts.map((p) => {
+    const products = rawProducts.map((p: any) => {
       const purchaseVal = p.purchaseValue ?? p.price;
       const primaryImage = p.imageUrl || (p.images && p.images.length > 0 ? p.images[0] : '/watches/placeholder-watch.svg');
       const allImages = p.images && p.images.length > 0 ? p.images : [primaryImage];
@@ -123,7 +132,14 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { products, total: products.length },
+      {
+        products,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        hasMore: skip + products.length < total,
+      },
       {
         headers: {
           'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
