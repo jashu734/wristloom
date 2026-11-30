@@ -10,13 +10,38 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function AdminOrdersPage() {
-  const orders = await db.order.findMany({
-    orderBy: { createdAt: 'desc' },
-    include: {
-      orderItems: true,
-      user: { select: { id: true, name: true, email: true, phone: true } },
-    },
-  });
+  const [totalOrders, orders] = await Promise.all([
+    db.order.count(),
+    db.order.findMany({
+      take: 100,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        orderReference: true,
+        totalAmount: true,
+        status: true,
+        paymentStatus: true,
+        paymentMethod: true,
+        shippingName: true,
+        shippingEmail: true,
+        shippingPhone: true,
+        shippingAddress: true,
+        createdAt: true,
+        orderItems: {
+          select: {
+            id: true,
+            name: true,
+            brand: true,
+            referenceNumber: true,
+            price: true,
+            quantity: true,
+            imageUrl: true,
+          },
+        },
+        user: { select: { id: true, name: true, email: true, phone: true } },
+      },
+    }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -28,7 +53,7 @@ export default async function AdminOrdersPage() {
           <h1 className="font-display text-2xl sm:text-3xl text-[#EDE6D6]">Acquisitions & Orders</h1>
         </div>
         <span className="font-mono text-xs text-[#B08D57] bg-[rgba(176,141,87,0.10)] border border-[rgba(176,141,87,0.20)] px-3 py-1.5 rounded-[1px]">
-          {orders.length} Total Orders
+          {totalOrders} Total Orders
         </span>
       </div>
 

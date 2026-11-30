@@ -10,8 +10,14 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function AdminServiceBookingsPage() {
-  const [bookings, technicians] = await Promise.all([
+  const [totalBookings, statusCounts, bookings, technicians] = await Promise.all([
+    db.repairBooking.count(),
+    db.repairBooking.groupBy({
+      by: ['status'],
+      _count: { id: true },
+    }),
     db.repairBooking.findMany({
+      take: 100,
       orderBy: { createdAt: 'desc' },
       include: {
         customer: { select: { name: true, email: true, phone: true } },
@@ -32,10 +38,10 @@ export default async function AdminServiceBookingsPage() {
     name: t.user.name || 'Technician',
   }));
 
-  const pendingCount = bookings.filter((b) => b.status === 'PENDING').length;
-  const inProgressCount = bookings.filter(
-    (b) => b.status === 'IN_PROGRESS' || b.status === 'TECHNICIAN_ASSIGNED' || b.status === 'TECHNICIAN_EN_ROUTE'
-  ).length;
+  const pendingCount = statusCounts.find((s) => s.status === 'PENDING')?._count.id ?? 0;
+  const inProgressCount = statusCounts
+    .filter((s) => s.status === 'IN_PROGRESS' || s.status === 'TECHNICIAN_ASSIGNED' || s.status === 'TECHNICIAN_EN_ROUTE')
+    .reduce((sum, s) => sum + s._count.id, 0);
 
   return (
     <div className="space-y-6">
@@ -53,7 +59,7 @@ export default async function AdminServiceBookingsPage() {
             </span>
           )}
           <span className="font-mono text-xs text-[#B08D57] bg-[rgba(176,141,87,0.10)] border border-[rgba(176,141,87,0.20)] px-3 py-1.5 rounded-[1px]">
-            {bookings.length} Total Bookings
+            {totalBookings} Total Bookings
           </span>
         </div>
       </div>

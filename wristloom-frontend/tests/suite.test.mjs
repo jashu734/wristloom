@@ -629,5 +629,55 @@ describe('IDOR Isolation & Authentication Request Validation', () => {
   });
 });
 
+// ─── 10. Admin Analytics & Image URL Safety Tests ───────────────
+describe('Admin Analytics Aggregation & Product Image Validation', () => {
+  function mergeMonthlyTrends(monthKeys, orderRows, bookingRows) {
+    const orderMap = new Map(orderRows.map((r) => [r.ym, r]));
+    const bookingMap = new Map(bookingRows.map((r) => [r.ym, r.services]));
+    return monthKeys.map((ym) => ({
+      ym,
+      revenue: orderMap.get(ym)?.revenue ?? 0,
+      orders: orderMap.get(ym)?.orders ?? 0,
+      services: bookingMap.get(ym) ?? 0,
+    }));
+  }
+
+  function isValidProductImageUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    const trimmed = url.trim();
+    if (trimmed.startsWith('/watches/')) return true;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' && !parsed.hostname.includes('unsplash.com');
+    } catch {
+      return false;
+    }
+  }
+
+  it('Merges 6-month SQL order and booking aggregates accurately with zero gaps', () => {
+    const trends = mergeMonthlyTrends(
+      ['2026-06', '2026-07', '2026-08'],
+      [{ ym: '2026-07', orders: 4, revenue: 950000 }],
+      [{ ym: '2026-06', services: 2 }, { ym: '2026-07', services: 5 }]
+    );
+
+    assert.equal(trends.length, 3);
+    assert.deepEqual(trends[0], { ym: '2026-06', revenue: 0, orders: 0, services: 2 });
+    assert.deepEqual(trends[1], { ym: '2026-07', revenue: 950000, orders: 4, services: 5 });
+    assert.deepEqual(trends[2], { ym: '2026-08', revenue: 0, orders: 0, services: 0 });
+  });
+
+  it('Accepts verified HTTPS watch assets and local /watches paths while rejecting generic Unsplash', () => {
+    assert.equal(
+      isValidProductImageUrl('https://www.cartier.com/dw/image/v2/BGTJ_PRD/on/demandware.static/-/Sites-cartier-master/default/dw1f356422/images/large/db1a6b24759455fbbe547098ce239470.png?sw=750'),
+      true
+    );
+    assert.equal(isValidProductImageUrl('/watches/seiko-presage-srpb43j1.png'), true);
+    assert.equal(isValidProductImageUrl('https://images.unsplash.com/photo-1547996160-81dfa63595aa?w=800'), false);
+    assert.equal(isValidProductImageUrl('not-a-url'), false);
+  });
+});
+
+
 
 

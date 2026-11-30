@@ -25,6 +25,36 @@ const nextConfig: NextConfig = {
         hostname: '**.supabase.co',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'cdn2.ethoswatches.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'cdn-media.ethoswatches.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.cartier.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'wempe-media.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'img.chrono24.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.cortinawatch.com',
+        pathname: '/**',
+      },
     ],
   },
 

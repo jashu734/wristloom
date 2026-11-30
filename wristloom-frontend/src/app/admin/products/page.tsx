@@ -12,9 +12,32 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function AdminProductsPage() {
-  const products = await db.product.findMany({
-    orderBy: { createdAt: 'desc' },
-  });
+  const [totalProducts, products] = await Promise.all([
+    db.product.count(),
+    db.product.findMany({
+      take: 100,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        modelName: true,
+        brand: true,
+        referenceNumber: true,
+        price: true,
+        purchaseValue: true,
+        caseSize: true,
+        movementType: true,
+        stockCount: true,
+        stock: true,
+        inStock: true,
+        isActive: true,
+        images: true,
+        imageUrl: true,
+        condition: true,
+      },
+    }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -27,7 +50,7 @@ export default async function AdminProductsPage() {
         </div>
         <div className="flex items-center gap-3">
           <span className="font-mono text-xs text-[#B08D57] bg-[rgba(176,141,87,0.10)] border border-[rgba(176,141,87,0.20)] px-3 py-1.5 rounded-[1px]">
-            {products.length} Timepieces in Atelier
+            {totalProducts} Timepieces in Atelier
           </span>
           <Link
             href="/admin/products/add"

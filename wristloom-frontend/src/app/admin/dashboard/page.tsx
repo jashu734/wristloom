@@ -64,11 +64,18 @@ export default async function AdminDashboardPage() {
       FROM repair_bookings;
     `,
 
-    // Recent Orders
+    // Recent Orders (strict select)
     db.order.findMany({
       take: 8,
       orderBy: { createdAt: 'desc' },
-      include: {
+      select: {
+        id: true,
+        orderReference: true,
+        totalAmount: true,
+        status: true,
+        paymentStatus: true,
+        shippingName: true,
+        createdAt: true,
         user: { select: { id: true, name: true, email: true } },
         orderItems: { select: { id: true, name: true, brand: true, quantity: true, price: true } },
       },
@@ -91,13 +98,21 @@ export default async function AdminDashboardPage() {
       },
     }),
 
-    // Recent Bookings
+    // Recent Bookings (strict select)
     db.repairBooking.findMany({
       take: 6,
       orderBy: { createdAt: 'desc' },
-      include: {
+      select: {
+        id: true,
+        bookingReference: true,
+        serviceType: true,
+        status: true,
+        scheduledDate: true,
+        depositAmount: true,
+        watchBrand: true,
+        createdAt: true,
         customer: { select: { name: true, email: true } },
-        technician: { include: { user: { select: { name: true } } } },
+        technician: { select: { id: true, user: { select: { name: true } } } },
       },
     }),
   ]);
